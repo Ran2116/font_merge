@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Font Merge</title>
+<meta name="claude:search" content="An interactive type specimen that merges two typefaces in five steps, from one original font through 25, 50 and 75 percent blends to the other. Pick a pair from font names drawn in their own letters, type any word and drag a slider that rests on five steps between the fonts; the page shows the word large, the full evolution strip, and the whole alphabet, and download all five steps as TTF font files. Looks like a minimal black-and-white printed type foundry specimen. Also known as a font interpolation demo or typeface blender.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&display=swap">
+<style>
+/* VOICE: a type foundry's specimen sheet — precise, quiet, letting the letters do the talking
+   IDEA: a printed specimen that can move: one word set large, then the same word stepped through five weights of identity
+   PICTURE: the merged word, huge, black on a pale grey band, with the step slider under it
+   COLOUR and TYPE: black and white only — white ground, #f2f2f0 band, #111 letters; Archivo for every label so the merged glyphs stay the only display type
+   LAYOUT: tall stage band full width first, controls under it, then evolution strip and alphabet side by side */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0f);--ink:light-dark(#111111,#f2f2f0);--mute:light-dark(#7a7a7d,#8e8e93);--line:light-dark(#e3e3e0,#2a2a2d);--band:light-dark(#f2f2f0,#18181a);--pink:var(--ink);--track:light-dark(#cfcfcb,#3a3a3e);--card:light-dark(#ffffff,#141416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+h2{font-size:20px;margin-bottom:14px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:22px 0 18px}
+header .wrap{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+header h1{font-size:clamp(28px,3.4vw,40px);letter-spacing:-.01em}
+header p{margin:0}
+</style>
+<header><div class="wrap">
+  <h1>Font Merge</h1>
+</div></header>
+
+<style>
+.stage{background:var(--band);color:var(--ink);padding:clamp(18px,3vw,36px) 0 clamp(16px,2.4vw,28px)}
+.typein{display:grid;gap:6px;margin-bottom:14px;color:var(--mute)}
+.typein span{font-size:14px;font-weight:500;opacity:.85}
+.typein input[type=text]{font:inherit;font-size:clamp(20px,2.4vw,28px);font-weight:500;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 18px;min-height:60px;width:100%;caret-color:var(--ink)}
+.typein input::placeholder{color:var(--mute)}
+.typein input[type=text]:hover{border-color:var(--mute)}
+.typein input[type=text]:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--ink) 10%,transparent)}
+.names{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute)}
+.names b{font-weight:700;color:var(--ink)}
+.canvasbox{position:relative;height:clamp(170px,min(34vw,42vh),460px);margin:4px 0 8px}
+.pickrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:14px}
+.mid{position:relative;display:grid;align-content:center;gap:4px;height:56px}
+.mid .shuf{width:100%;min-height:0;height:26px;padding:0 16px}
+#pct{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%)}
+#pairnote{display:none}
+#pct{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.shuf{font:inherit;font-size:13px;font-weight:500;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-height:34px;cursor:pointer;white-space:nowrap}
+.shuf:hover{border-color:var(--mute)}
+.shuf.dl{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.shuf.dl:hover{opacity:.85}
+.shuf:disabled{opacity:.6;cursor:progress}
+.shuf:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.pick.right .lab{text-align:right}
+@media(max-width:600px){.pickrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'a b' 'm m'}.pick.left{grid-area:a}.pick.right{grid-area:b}.mid{grid-area:m;grid-auto-flow:column;align-items:center;gap:14px;padding:0;height:auto}#pct{position:static;transform:none}.mid .shuf{width:auto;height:34px}}
+.canvasbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;opacity:.8}
+.steps{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px}
+.slider{position:relative;padding-top:6px}
+.slider input{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0;cursor:grab;position:relative;z-index:2}
+.slider input:active{cursor:grabbing}
+.slider input::-webkit-slider-runnable-track{height:2px;background:transparent}
+.slider input::-moz-range-track{height:2px;background:transparent}
+.slider input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--ink);border:0;margin-top:-8px}
+.slider input::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--ink);border:0}
+.slider input:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:8px}
+.ticks{position:absolute;left:9px;right:9px;top:6px;height:28px;pointer-events:none;z-index:1}
+.ticks::before{content:"";position:absolute;left:-9px;right:-9px;top:50%;height:2px;margin-top:-1px;border-radius:1px;background:var(--track)}
+.ticks i{position:absolute;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--mute);z-index:1}
+.ticklabels{position:relative;margin:2px 9px 0;height:18px}
+.ticklabels button{position:absolute;transform:translateX(-50%);background:none;border:0;color:var(--mute);font:inherit;font-size:13px;cursor:pointer;padding:0 4px;font-variant-numeric:tabular-nums}
+.ticklabels button[aria-pressed=true]{font-weight:700;color:var(--ink)}
+.play{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--ink);background:none;color:var(--ink);font-size:15px;cursor:pointer}
+.play:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.endlab{font-size:13px;color:var(--mute);white-space:nowrap}
+</style>
+<section class="stage" aria-label="Merged word">
+  <div class="wrap">
+    <label class="typein"><span>Type anything</span><input type="text" id="text" value="Font Merge" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Type a word…"></label>
+    <div class="pickwrap">
+    <div class="pickrow">
+      <div class="pick left"><span class="lab">Font A</span><button class="pickbtn" id="pickA" aria-expanded="false" aria-controls="pop"><span id="nmA"></span><i>▾</i></button></div>
+      <div class="mid"><span id="pct">50% A</span><button class="shuf" id="shuffle">Shuffle pair</button><button class="shuf dl" id="dl" hidden title="Five TTF files: 100, 75, 50, 25 and 0% A">Download TTF</button></div>
+      <div class="pick right"><span class="lab">Font B</span><button class="pickbtn" id="pickB" aria-expanded="false" aria-controls="pop"><span id="nmB"></span><i>▾</i></button></div>
+    </div>
+    <div class="pop" id="pop" hidden></div>
+    </div>
+    <div class="canvasbox"><canvas id="hero"></canvas><div class="loading" id="loading">Loading letters…</div></div>
+    <div class="steps">
+      <button class="play" id="play" aria-label="Play through the steps">▶</button>
+      <div class="slider">
+        <input type="range" id="range" min="0" max="100" step="0.25" value="50" aria-label="Merge step, Font A to Font B">
+        <div class="ticks" id="ticks"></div>
+        <div class="ticklabels" id="ticklabels"></div>
+      </div>
+      <span class="endlab">← A · B →</span>
+    </div>
+  </div>
+</section>
+
+<style>
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:20px 0 6px;align-items:end}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+select,input[type=text],.btn{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+select:focus-visible,input:focus-visible,.btn:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.btn{cursor:pointer;font-weight:500}
+.note{font-size:13px;margin:14px 0 0}
+.pick{display:grid;gap:4px;position:relative}
+.pick .lab{font-size:13px;color:var(--mute)}
+.pickbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:56px;width:100%;cursor:pointer;color:var(--ink)}
+.pickbtn:hover{border-color:var(--mute)}
+.pickbtn:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.pickbtn[aria-expanded=true]{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 10%,transparent)}
+.pickbtn i{font-style:normal;color:var(--mute);flex:none}
+.nmimg{display:block;background-image:var(--sprite);background-repeat:no-repeat;flex:none;max-width:100%}
+:root[data-theme=dark] .nmimg{filter:invert(.92)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .nmimg{filter:invert(.92)}}
+.pickwrap{position:relative;z-index:5}
+.pop{position:absolute;left:0;right:0;top:100%;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px 16px;box-shadow:0 12px 32px rgba(20,22,40,.12);max-height:min(60vh,560px);overflow:auto}
+.pop h3{font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 8px}
+.pop h3:first-child{margin-top:0}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:6px;background:none;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:54px;cursor:pointer;color:var(--ink);text-align:left}
+.opt:hover{border-color:var(--mute);background:var(--band)}
+.opt[aria-selected=true]{border-color:var(--ink);background:var(--band)}
+.opt:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.opt b{font-weight:700;color:var(--ink);flex:none}
+@media(max-width:760px){.controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+</style>
+<div class="wrap">
+  <p class="note mute" id="pairnote">Letters A–Z and a–z; other characters are skipped. 0% and 100% are the original fonts.</p>
+</div>
+
+<style>
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,3.5vw,56px);padding-block:30px 56px;align-items:start}
+@media(max-width:900px){.duo{grid-template-columns:minmax(0,1fr)}}
+.strip{display:grid;gap:4px}
+.row{display:grid;grid-template-columns:62px minmax(0,1fr);align-items:center;gap:12px;background:none;border:0;border-top:1px solid var(--line);padding:6px 0;cursor:pointer;color:inherit;font:inherit;text-align:left}
+.row span{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.row canvas{width:100%;height:clamp(44px,5vw,64px);display:block}
+.row[aria-pressed=true] span{color:var(--ink);font-weight:700}
+.row:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+</style>
+
+<style>
+.alpha{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:12px}
+</style>
+<div class="wrap duo">
+  <section><h2>Evolution</h2><div class="strip" id="strip"></div></section>
+  <section><h2 id="alphaTitle">Alphabet</h2><canvas class="alpha" id="alpha"></canvas></section>
+</div>
+
+<script>
+{
+const STEPS=[100,75,50,25,0];          // share of Font A, left to right (slider position 0..100)
+let D=null, pair=null, step=2, playing=null;
+const $=id=>document.getElementById(id);
+const raw={}, tinted={};
+
+function keyFor(p,v){return v===100?`font__${p.a}`:v===0?`font__${p.b}`:`${p.a}__${p.b}__${v}`}
+function fam(n){return D.fonts[n]?.family||n}
+
+const files={};
+function loadFile(f){
+  if(!files[f]) files[f]=fetch(f).then(r=>r.blob()).then(b=>new Promise(res=>{const img=new Image();img.onload=()=>res(img);img.src=URL.createObjectURL(b)}));
+  return files[f];
+}
+function atlas(key){
+  if(raw[key]) return raw[key];
+  const [f,y0,h]=D.files[key];
+  raw[key]=loadFile(f).then(img=>{
+    const c=document.createElement('canvas');c.width=img.width;c.height=h;
+    const x=c.getContext('2d');x.drawImage(img,0,y0,img.width,h,0,0,img.width,h);
+    const d=x.getImageData(0,0,c.width,c.height),p=d.data;
+    for(let i=0;i<p.length;i+=4){const a=255-p[i];p[i]=p[i+1]=p[i+2]=0;p[i+3]=a}
+    x.putImageData(d,0,0);return c;
+  });
+  return raw[key];
+}
+async function tint(key,color){
+  const k=key+color; if(tinted[k]) return tinted[k];
+  const m=await atlas(key),c=document.createElement('canvas');c.width=m.width;c.height=m.height;
+  const x=c.getContext('2d');x.drawImage(m,0,0);x.globalCompositeOperation='source-in';x.fillStyle=color;x.fillRect(0,0,c.width,c.height);
+  return tinted[k]=c;
+}
+function layout(meta,text,track){
+  const cap=D.cap,sp=cap*.32;let x=0,items=[],top=0,bot=0;
+  for(const ch of text){
+    const g=meta[ch];
+    if(!g){x+=sp;continue}
+    const [gx,gy,w,h,below]=g;items.push({g,x});x+=w+track*cap;
+    top=Math.max(top,h-below);bot=Math.max(bot,below);
+  }
+  return {items,width:Math.max(1,x-track*cap),top:Math.max(top,cap*1.05),bot:Math.max(bot,cap*.28)};
+}
+function splits(text,maxLines){
+  const w=text.trim().split(/\s+/);const out=[[w.join(' ')]];
+  for(let n=2;n<=Math.min(maxLines,w.length);n++){
+    const total=w.join(' ').length,target=total/n,lines=[];let cur=[];
+    for(const word of w){if(cur.length&&(cur.join(' ').length+word.length/2)>target&&lines.length<n-1){lines.push(cur.join(' '));cur=[]}cur.push(word)}
+    lines.push(cur.join(' '));out.push(lines);
+  }
+  return out;
+}
+// One plan for all five steps of the pair: same line breaks, same scale, same baselines.
+function plan(text,W,H,maxLines,fill,track=.08){
+  const keys=STEPS.map(v=>keyFor(pair,v)),gap=D.cap*.12;let best=null;
+  for(const ls of splits(text,maxLines)){
+    let top=D.cap*1.05,bot=D.cap*.28,mw=1,any=false;
+    for(const k of keys)for(const t of ls){const L=layout(D.atlases[k],t,track);if(L.items.length)any=true;top=Math.max(top,L.top);bot=Math.max(bot,L.bot);mw=Math.max(mw,L.width)}
+    if(!any)continue;
+    const n=ls.length,lh=top+bot,s=Math.min(W*fill/mw,(H*.9)/(lh*n+gap*(n-1)));
+    if(!best||s>best.s*1.02)best={lines:ls,s,top,bot,lh,track};
+  }
+  return best;
+}
+async function drawLayers(cv,layers,P,opt={}){
+  const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  const srcs=await Promise.all(layers.map(l=>tint(l.key,l.color)));
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  if(!P)return;
+  const gap=D.cap*.12,n=P.lines.length,s=P.s;x.imageSmoothingQuality='high';
+  layers.forEach((l,li)=>{
+    if(l.alpha<=0.001)return;x.globalAlpha=l.alpha;x.globalCompositeOperation=li?'lighter':'source-over';
+    let y=(H-(P.lh*n+gap*(n-1))*s)/2;
+    for(const t of P.lines){
+      const L=layout(D.atlases[l.key],t,P.track),ox=opt.left?0:(W-L.width*s)/2,base=y+P.top*s;
+      for(const it of L.items){const [gx,gy,w,h,below]=it.g;x.drawImage(srcs[li],gx,gy,w,h,ox+it.x*s,base+(below-h)*s,w*s,h*s)}
+      y+=(P.lh+gap)*s;
+    }
+  });
+  x.globalAlpha=1;x.globalCompositeOperation='source-over';
+}
+async function drawAlpha(key){
+  const cv=$('alpha'),meta=D.atlases[key],dark=matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
+  const color=getComputedStyle(document.body).color,rows=['ABCDEFGHIJKLM','NOPQRSTUVWXYZ','abcdefghijklm','nopqrstuvwxyz'];
+  const cap=D.cap,cell=cap*1.25,lineH=cap*1.75,W=cell*13+cap*.6,H=lineH*4+cap*.3,dpr=Math.min(2,devicePixelRatio||1);
+  const k=cv.clientWidth/W;cv.width=Math.round(cv.clientWidth*dpr);cv.height=Math.round(H*k*dpr);cv.style.height=(H*k)+'px';
+  const x=cv.getContext('2d');x.setTransform(k*dpr,0,0,k*dpr,0,0);x.clearRect(0,0,W,H);
+  const src=await tint(key,color);
+  rows.forEach((r,ri)=>[...r].forEach((ch,ci)=>{
+    const g=meta[ch];if(!g)return;const [gx,gy,w,h,below]=g;
+    const sc=Math.min(1,(cell*.92)/w);
+    const cx=cap*.3+ci*cell+cell/2,base=cap*.3+ri*lineH+cap*1.2;
+    x.drawImage(src,gx,gy,w,h,cx-w*sc/2,base+(below-h)*sc,w*sc,h*sc);
+  }));
+}
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let byA={},SPW=520;
+function nameImg(n,h,maxW=9999){
+  const m=D.names[n];if(!m)return `<span>${esc(fam(n))}</span>`;
+  const [y,w,hh]=m,k=Math.min(h/hh,maxW/w);
+  return `<span class="nmimg" role="img" aria-label="${esc(fam(n))}" style="width:${(w*k).toFixed(1)}px;height:${(hh*k).toFixed(1)}px;background-size:${(SPW*k).toFixed(1)}px auto;background-position:0 ${(-y*k).toFixed(1)}px"></span>`;
+}
+function buildIndex(){
+  byA={};D.pairs.forEach(p=>(byA[p.a]=byA[p.a]||[]).push(p));
+  for(const a in byA)byA[a].sort((p,q)=>(q.pick?1:0)-(p.pick?1:0));
+}
+let popFor=null;
+function closePop(){$('pop').hidden=true;popFor=null;$('pickA').setAttribute('aria-expanded','false');$('pickB').setAttribute('aria-expanded','false')}
+function openPop(which){
+  if(popFor===which){closePop();return}
+  popFor=which;$('pickA').setAttribute('aria-expanded',which==='A');$('pickB').setAttribute('aria-expanded',which==='B');
+  let html='';
+  if(which==='A'){
+    const cats={};Object.keys(byA).forEach(a=>{const c=byA[a][0].category;(cats[c]=cats[c]||[]).push(a)});
+    html=Object.keys(cats).sort().map(c=>`<h3>${esc(c)}</h3><div class="opts">${cats[c].sort((x,y)=>fam(x).localeCompare(fam(y))).map(a=>`<button class="opt" data-a="${esc(a)}" aria-selected="${a===pair.a}">${nameImg(a,28,150)}</button>`).join('')}</div>`).join('');
+  }else{
+    html=`<h3>Pairs with ${esc(fam(pair.a))}</h3><div class="opts">${byA[pair.a].map(p=>`<button class="opt" data-b="${esc(p.b)}" aria-selected="${p.b===pair.b}">${nameImg(p.b,28,150)}</button>`).join('')}</div>`;
+  }
+  $('pop').innerHTML=html;$('pop').hidden=false;
+  ($('pop').querySelector('[aria-selected=true]')||$('pop').querySelector('.opt'))?.focus();
+}
+$('pickA').onclick=e=>{e.stopPropagation();openPop('A')};
+$('pickB').onclick=e=>{e.stopPropagation();openPop('B')};
+$('pop').addEventListener('click',e=>{
+  e.stopPropagation();const b=e.target.closest('.opt');if(!b)return;
+  if(b.dataset.a)setPair(byA[b.dataset.a][0]);else setPair(byA[pair.a].find(p=>p.b===b.dataset.b));
+  const back=popFor==='A'?$('pickA'):$('pickB');closePop();back.focus();
+});
+document.addEventListener('click',()=>{if(popFor)closePop()});
+
+function setPair(p){
+  pair=p;
+  updateNames();
+  $('pairnote').textContent=`${p.category} · Letters A–Z and a–z; other characters are skipped. 0% and 100% are the original fonts. Download TTF saves all five steps as installable fonts.`;
+  STEPS.forEach(v=>atlas(keyFor(p,v)));
+  try{localStorage.setItem('fm-pair2',p.a+'__'+p.b)}catch(e){}
+  render();
+}
+
+// ---- slider: drags continuously, rests only on the five steps
+let pos=50, anim=null;              // pos 0..100, left = 100% A
+function stepOf(p){return Math.round(p/25)}
+function setPos(p,{snap=false}={}){
+  pos=Math.max(0,Math.min(100,p));$('range').value=pos;
+  const ns=stepOf(pos);
+  if(ns!==step){step=ns;renderStatic()}
+  drawHero();
+  if(snap)snapTo(stepOf(pos)*25);
+}
+function snapTo(target){
+  cancelAnimationFrame(anim);const from=pos,t0=performance.now(),dur=matchMedia('(prefers-reduced-motion: reduce)').matches?0:220;
+  const tick=now=>{const k=dur?Math.min(1,(now-t0)/dur):1,e=1-Math.pow(1-k,3);pos=from+(target-from)*e;$('range').value=pos;drawHero();if(k<1)anim=requestAnimationFrame(tick)};
+  anim=requestAnimationFrame(tick);
+}
+function goStep(i){step=i;renderStatic();snapTo(i*25)}
+$('range').addEventListener('input',e=>{cancelAnimationFrame(anim);setPos(+e.target.value)});
+$('range').addEventListener('change',e=>setPos(+e.target.value,{snap:true}));
+$('range').addEventListener('keydown',e=>{
+  if(['ArrowLeft','ArrowDown'].includes(e.key)){e.preventDefault();goStep(Math.max(0,stepOf(pos)-1))}
+  if(['ArrowRight','ArrowUp'].includes(e.key)){e.preventDefault();goStep(Math.min(4,stepOf(pos)+1))}
+});
+function renderTicks(){
+  $('ticks').innerHTML=STEPS.map((v,i)=>`<i style="left:${i*25}%"></i>`).join('');
+  $('ticklabels').innerHTML=STEPS.map((v,i)=>`<button data-i="${i}" style="left:${i*25}%" aria-pressed="${i===step}">${v}%</button>`).join('');
+}
+$('ticklabels').addEventListener('click',e=>{const b=e.target.closest('button');if(b)goStep(+b.dataset.i)});
+
+function renderStrip(){
+  $('strip').innerHTML=STEPS.map((v,i)=>`<button class="row" data-i="${i}" aria-pressed="${i===step}"><span>${v}% A</span><canvas></canvas></button>`).join('');
+}
+let heroPlan=null,stripPlan=null;
+function makePlans(){
+  const text=$('text').value||'Aa',hc=$('hero'),rc=document.querySelector('.row canvas');
+  heroPlan=plan(text,hc.clientWidth,hc.clientHeight,3,.94);
+  stripPlan=rc?plan(text,rc.clientWidth,rc.clientHeight,1,1):null;
+}
+function drawHero(){
+  if(!D||!pair||!heroPlan)return;
+  const f=pos/25,i0=Math.floor(f),i1=Math.min(4,i0+1),r=f-i0,c=Math.max(0,Math.min(1,(r-.3)/.4)),t=c*c*(3-2*c);
+  const layers=t<0.001?[{key:keyFor(pair,STEPS[i0]),alpha:1,color:getComputedStyle(document.body).color}]:[{key:keyFor(pair,STEPS[i0]),alpha:1-t,color:getComputedStyle(document.body).color},{key:keyFor(pair,STEPS[i1]),alpha:t,color:getComputedStyle(document.body).color}];
+  drawLayers($('hero'),layers,heroPlan);
+}
+function renderStatic(){
+  if(!D||!pair)return;
+  const v=STEPS[step];
+  $('pct').textContent=v===100?`100% A · original`:v===0?`0% A · original B`:`${v}% A`;
+  document.querySelectorAll('.ticklabels button').forEach((b,i)=>b.setAttribute('aria-pressed',i===step));
+  document.querySelectorAll('.row').forEach((b,i)=>b.setAttribute('aria-pressed',i===step));
+  const ink=getComputedStyle(document.body).color,mute=getComputedStyle($('pairnote')).color;
+  document.querySelectorAll('.row canvas').forEach((cv,i)=>drawLayers(cv,[{key:keyFor(pair,STEPS[i]),alpha:1,color:i===step?ink:mute}],stripPlan,{left:true}));
+  $('alphaTitle').textContent=`Alphabet · ${v}% A`;
+  drawAlpha(keyFor(pair,v));
+}
+function updateNames(){if(!pair)return;$('nmA').innerHTML=nameImg(pair.a,32,Math.max(80,$('pickA').clientWidth-50));$('nmB').innerHTML=nameImg(pair.b,32,Math.max(80,$('pickB').clientWidth-50))}
+function render(){if(!D||!pair)return;updateNames();makePlans();renderStatic();drawHero()}
+
+$('strip').addEventListener('click',e=>{const b=e.target.closest('.row');if(b)goStep(+b.dataset.i)});
+$('text').addEventListener('input',()=>render());
+// ---- download the pair as five TTF files (100 / 75 / 50 / 25 / 0)
+let DL=null;
+(async()=>{try{if(window.claude&&claude.use)DL=await claude.use('downloads')}catch(e){DL=null}
+  if(!DL)DL={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return {status:'saved'}}};
+  $('dl').hidden=false})();
+let zipLib=null;
+function loadZip(){
+  if(!zipLib)zipLib=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=()=>res(window.JSZip);sc.onerror=rej;document.head.appendChild(sc)});
+  return zipLib;
+}
+const getBuf=u=>fetch(u).then(r=>{if(!r.ok)throw {code:'missing'};return r.arrayBuffer()});
+$('dl').onclick=async()=>{
+  if(!DL||!pair)return;
+  const b=$('dl'),label='Download TTF',p=pair,A=p.a,B=p.b,key=A+'__'+B,base=`FontMerge_${A}_x_${B}`;
+  b.disabled=true;b.textContent='Preparing…';
+  try{
+    const JSZip=await loadZip(),z=new JSZip();
+    const b64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+    const lic=await fetch('fonts/licenses.json').then(r=>{if(!r.ok)throw {code:'missing'};return r.json()});
+    const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw {code:'missing'};return r.json()});
+    const ca=lic.__map[A],cb=lic.__map[B];
+    const [ja,jb,mj]=await Promise.all([getJ(`fonts/oc/${ca}.json`),ca===cb?null:getJ(`fonts/oc/${cb}.json`),getJ(`fonts/mj/${key}.json`)]);
+    const oa=b64(ja[A]),ob=b64((jb||ja)[B]);
+    z.file(`${base}_100.ttf`,oa);
+    for(const r of ['75','50','25'])z.file(`${base}_${r}.ttf`,b64(mj[r]));
+    z.file(`${base}_0.ttf`,ob);
+    for(const n of [A,B])if(lic[n])z.file(`licenses/${n}.txt`,lic[n]);
+    const id=String(p.idx||0).padStart(3,'0');
+    z.file('README.txt',`Font Merge — ${fam(A)} x ${fam(B)}\n\n${base}_100.ttf  original ${fam(A)} (100% A)\n${base}_75.ttf   merged, 75% A \n${base}_50.ttf   merged, 50% A \n${base}_25.ttf   merged, 25% A \n${base}_0.ttf    original ${fam(B)} (0% A)\n\nThe merged fonts contain A–Z, a–z and space, traced from generated letter images.\nBoth source fonts are licensed under the SIL Open Font License 1.1 or Apache 2.0 (see licenses/).\nThe merged fonts are modified versions under the same license and use their own family names (Font Merge …).\n`);
+    const blob=await z.generateAsync({type:'blob',compression:'DEFLATE'});
+    await DL.save({filename:`${base}.zip`,data:blob});
+    b.textContent='Saved ✓';
+  }catch(e){
+    const c=e&&e.code;
+    if(['unavailable','not_granted','capability_disabled','capability_removed','host_unavailable'].includes(c)){b.hidden=true;$('pairnote').textContent='Downloads are not available in this view — open the page in a browser on a computer to save the fonts.'}
+    else b.textContent=c==='declined'?label:c==='rate_limited'?'Try again in a moment':'Could not download';
+  }
+  setTimeout(()=>{b.disabled=false;if(!b.hidden)b.textContent=label},1800);
+};
+$('shuffle').onclick=()=>{const o=D.pairs.filter(p=>p!==pair);setPair(o[Math.floor(Math.random()*o.length)])};
+$('play').onclick=()=>{
+  if(playing){clearInterval(playing);playing=null;$('play').textContent='▶';return}
+  let dir=step>=4?-1:1;$('play').textContent='❚❚';
+  playing=setInterval(()=>{if(step+dir<0||step+dir>4)dir=-dir;goStep(step+dir)},520);
+};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&popFor){const back=popFor==='A'?$('pickA'):$('pickB');closePop();back.focus();return}
+  if(e.target.matches('input,select,textarea,button'))return;
+  if(e.key==='ArrowLeft'&&step>0){goStep(step-1);e.preventDefault()}
+  if(e.key==='ArrowRight'&&step<4){goStep(step+1);e.preventDefault()}
+});
+const ro=new ResizeObserver(()=>render());ro.observe(document.body);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{for(const k in tinted)delete tinted[k];render()});
+
+renderTicks();renderStrip();
+
+(async()=>{
+  try{
+    D=await (await fetch('manifest.json')).json();
+    fetch('names.png').then(r=>r.blob()).then(b=>{const u=URL.createObjectURL(b);const im=new Image();im.onload=()=>{SPW=im.width;document.documentElement.style.setProperty('--sprite',`url(${u})`);updateNames();};im.src=u});
+    $('loading').remove();buildIndex();
+    let start=D.pairs.find(p=>p.pick)||D.pairs[0];
+    try{const s=localStorage.getItem('fm-pair2');const f=s&&D.pairs.find(p=>p.a+'__'+p.b===s);if(f)start=f}catch(e){}
+    setPair(start);
+  }catch(err){$('loading').textContent='Could not load the letter data.'}
+})();
+}
+</script>
+</body>
+</html>
